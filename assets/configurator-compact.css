@@ -27,6 +27,8 @@
 .konf .field{margin-bottom:8px}
 .konf .field label{font-size:.88rem;line-height:1.3;margin-bottom:4px}
 .konf .field input,.konf .field select{min-height:44px;padding:8px 12px;font-size:16px;line-height:1.25}
+.konf-row .field{display:flex;flex-direction:column;min-width:0}
+.konf-row .field input{margin-top:auto}
 .konf .konf-consumption-hint{margin:0 0 8px;line-height:1.35}
 .konf .konf-err{padding:6px 10px;margin-bottom:8px;line-height:1.4}
 .hero .konf .btn,.analysis-section .konf .btn{min-height:44px;padding:10px 14px;font-size:1rem;line-height:1.3}
@@ -36,8 +38,7 @@
 .mobile-hero h1{margin-bottom:6px}
 @media(min-width:360px) and (max-width:600px){
   .konf .konf-row{grid-template-columns:1fr 1.4fr}
-  .konf-row .field{display:flex;flex-direction:column;min-width:0}
-  .konf-row .field input{margin-top:auto;padding-inline:10px}
+  .konf-row .field input{padding-inline:10px}
 }
 @media(min-width:901px) and (max-height:800px){
   .hero{--landing-top:10px}
