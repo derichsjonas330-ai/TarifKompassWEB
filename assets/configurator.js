@@ -190,6 +190,12 @@
         body:new URLSearchParams(new FormData(form)).toString()
       });
       if(!response.ok) throw new Error('Übermittlung fehlgeschlagen: ' + response.status);
+      // Measurement must never turn an accepted inquiry into a visible form error.
+      try{
+        if(window.PaschenCookieConsent && window.PaschenCookieConsent.recordSuccessfulSubmission){
+          window.PaschenCookieConsent.recordSuccessfulSubmission();
+        }
+      } catch(_error){ /* Inquiry delivery is independent of optional tracking. */ }
       show(2);
       // Keep the confirmation visible while the success page loads.
       window.location.assign(form.getAttribute('action') || '/danke');

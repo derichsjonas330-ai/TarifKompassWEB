@@ -1,0 +1,81 @@
+/* Shared desktop and mobile details for a clear, personal enquiry. */
+.hero-intro .hero-purpose,
+.mobile-hero .hero-purpose {
+  max-width: 55ch;
+  margin: 0 auto 8px;
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.konf-advisor {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #d5dfe9;
+  color: #123c63;
+}
+.konf-advisor-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.konf-advisor-person img {
+  display: block;
+  width: 48px;
+  height: 60px;
+  flex: none;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 8px;
+  background: #eef3f8;
+}
+.konf-advisor-person strong,
+.konf-advisor-person span { display: block; }
+.konf-advisor-person strong { font-size: 1rem; line-height: 1.35; }
+.konf-advisor-label { color: #54657a; font-size: .75rem; line-height: 1.4; }
+.konf-advisor-hours { margin-top: 2px; font-size: .8rem; line-height: 1.4; }
+.konf-advisor-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-top: 6px;
+}
+.konf-advisor-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: #123c63;
+  font-size: .9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.konf-advisor-links .konf-review-link { font-size: .8rem; font-weight: 400; }
+.konf-advisor-links a:hover { color: #765315; }
+.konf-advisor-links a:focus-visible { outline: 3px solid #c9962e; outline-offset: 3px; border-radius: 3px; }
+.konf-advisor .konf-service-note {
+  margin: 2px 0 0;
+  color: #54657a;
+  font-size: .75rem;
+  line-height: 1.45;
+}
+.konf-advisor .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.konf [data-next] { gap: 10px; }
+.konf [data-next] span { font-size: 1.1em; line-height: 1; }
+@media (max-width: 600px) {
+  .mobile-hero .hero-purpose { font-size: .9rem; line-height: 1.4; }
+  .konf-advisor { margin-top: 14px; padding-top: 12px; }
+}

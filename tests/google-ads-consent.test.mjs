@@ -11,11 +11,16 @@ const ADS = 'AW-18528448427';
 const PHONE = `${ADS}/6-NtCJzgiKodEKvfhoNF`;
 const BUSINESS_TEL = 'tel:+4917616818944';
 const TEST_LABEL = 'OFFLINE_TEST_ONLY';
+const RECEIPT_KEY = 'pe_ads_form_receipt';
+const RECEIPT_ID = 'PE-C-9F840D17-2750-4D48-ACB8-41A273AA7473';
+const freshReceipt = () => JSON.stringify({version: 1, id: RECEIPT_ID, createdAt: Date.now()});
 const timestamp = () => new Date(Date.now() - 1000).toISOString();
 const saved = ({ analytics = false, ads = false, marketing = false, lead = false, version = '6' } = {}) =>
   [version, lead ? 'granted' : 'denied', analytics ? 'granted' : 'denied', marketing ? 'granted' : 'denied', ...(['5', '6'].includes(version) ? [ads ? 'granted' : 'denied'] : []), timestamp()].join('|');
 
-function run({ choice, path = '/danke', referrer = '', label = TEST_LABEL, cookies = {}, links = [] } = {}) {
+function run({ choice, path = '/danke', referrer = '', label = TEST_LABEL, cookies = {}, links = [], receipt, storage = new Map(), storageBlocked = false, removeBlocked = false } = {}) {
+  if (receipt !== undefined) storage.set(RECEIPT_KEY, receipt);
+  const storageWrites = [];
   const cookieJar = new Map(Object.entries(cookies));
   if (choice) cookieJar.set('pe_cookie_choice', encodeURIComponent(choice));
   const listeners = new Map();
@@ -105,12 +110,19 @@ function run({ choice, path = '/danke', referrer = '', label = TEST_LABEL, cooki
       else cookieJar.set(name, assignment.slice(separator + 1));
     },
   };
-  const window = { location: new URL(path, 'https://paschenenergie.de'), crypto: webcrypto };
+  const sessionStorage = {
+    get length() { return storage.size; },
+    key(index) { return [...storage.keys()][index] ?? null; },
+    getItem(key) { if (storageBlocked) throw new Error('Storage blocked'); return storage.get(key) ?? null; },
+    setItem(key, value) { if (storageBlocked) throw new Error('Storage blocked'); storageWrites.push([key, value]); storage.set(key, value); },
+    removeItem(key) { if (storageBlocked || removeBlocked) throw new Error('Storage blocked'); storage.delete(key); },
+  };
+  const window = { location: new URL(path, 'https://paschenenergie.de'), crypto: webcrypto, sessionStorage };
   const context = vm.createContext({ window, document, URL, Uint8Array, Date, Math, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } } });
   const source = label === null ? original : original.replace(/const ADS_CONVERSION_LABEL = '[^']*';/, `const ADS_CONVERSION_LABEL = '${label}';`);
   vm.runInContext(source, context, { timeout: 1000 });
   return {
-    window, document, scripts, cookieJar, formFields, links: phoneLinks,
+    window, document, scripts, cookieJar, formFields, links: phoneLinks, storage, storageWrites,
     commands: () => Array.from(window.dataLayer || [], args => Array.from(args)),
     conversions: () => Array.from(window.dataLayer || []).filter(args => args[0] === 'event' && args[1] === 'conversion'),
     configs: () => Array.from(window.dataLayer || []).filter(args => args[0] === 'config'),
@@ -174,7 +186,7 @@ test('analytics-only consent never configures an Ads destination or conversion',
 });
 
 test('Ads-only consent loads one library and sends the exact conversion destination', () => {
-  const h = run({ choice: saved({ ads: true }) });
+  const h = run({ choice: saved({ ads: true }), receipt: freshReceipt() });
   assert.equal(h.scripts.length, 1);
   assert.ok(h.scripts[0].src.endsWith(ADS));
   assert.equal(h.configs().length, 0, 'No config is queued before load-time consent check');
@@ -223,24 +235,24 @@ test('v5 consent preserves other choices but requires renewed Ads consent for ca
   assert.equal(h.window.PaschenCookieConsent.getChoice().version, '8');
   assert.equal(h.window.PaschenCookieConsent.getChoice().needsUpdate, false);
   assert.equal(h.phoneConfigs().length, 1);
-  assert.equal(h.conversions().length, 1);
+  assert.equal(h.conversions().length, 0, 'Renewed consent alone is not a confirmed inquiry');
 });
 
 test('conversion is restricted to exact thank-you routes', () => {
   for (const path of ['/danke', '/danke/', '/danke.html', '/danke.html/']) {
-    const h = run({ path, choice: saved({ ads: true }) });
+    const h = run({ path, choice: saved({ ads: true }), receipt: freshReceipt() });
     h.loadGoogle();
     assert.equal(h.conversions().length, 1, path);
   }
   for (const path of ['/', '/mobil.html', '/news', '/news/danke', '/danke-foo', '/danke/extra', '/DANKE']) {
-    const h = run({ path, choice: saved({ ads: true }) });
+    const h = run({ path, choice: saved({ ads: true }), receipt: freshReceipt() });
     h.loadGoogle();
     assert.equal(h.conversions().length, 0, path);
   }
 });
 
-test('consent on the thank-you page triggers once even after repeated changes', () => {
-  const h = run();
+test('confirmed submission triggers once even after repeated consent changes', () => {
+  const h = run({ choice: saved({ ads: true }), receipt: freshReceipt() });
   h.select({ ads: true });
   h.loadGoogle();
   h.select({ ads: true, analytics: true });
@@ -258,12 +270,12 @@ test('withdrawal during loading prevents configs and conversion', () => {
   assert.equal(h.configs().length, 0);
   assert.equal(h.conversions().length, 0);
   h.select({ ads: true });
-  assert.equal(h.conversions().length, 1);
+  assert.equal(h.conversions().length, 0, 'Consent renewal does not resurrect a withdrawn receipt');
   assert.equal(h.scripts.length, 1);
 });
 
 test('Ads config keeps attribution IDs but removes other query values and fragment', () => {
-  const h = run({ choice: saved({ ads: true, analytics: true }), path: '/danke?gclid=GCLID_TEST&gbraid=BRAID_TEST&wbraid=WBRAID_TEST&email=private%40example.invalid&name=PRIVATE_NAME#PRIVATE_FRAGMENT', referrer: 'https://example.invalid/start?email=private%40example.invalid#PRIVATE_FRAGMENT' });
+  const h = run({ choice: saved({ ads: true, analytics: true }), receipt: freshReceipt(), path: '/danke?gclid=GCLID_TEST&gbraid=BRAID_TEST&wbraid=WBRAID_TEST&email=private%40example.invalid&name=PRIVATE_NAME#PRIVATE_FRAGMENT', referrer: 'https://example.invalid/start?email=private%40example.invalid#PRIVATE_FRAGMENT' });
   h.loadGoogle();
   const ads = h.configs().find(c => c[1] === ADS)[2];
   const ga = h.configs().find(c => c[1] === GA)[2];
@@ -287,7 +299,7 @@ test('withdrawal removes first-party Ads attribution cookies', () => {
 });
 
 test('production configuration sends the user-confirmed conversion label', () => {
-  const h = run({ label: null, choice: saved({ ads: true }) });
+  const h = run({ label: null, choice: saved({ ads: true }), receipt: freshReceipt() });
   h.loadGoogle();
   assert.equal(h.conversions().length, 1);
   assert.equal(h.conversions()[0][2].send_to, 'AW-18528448427/Oo2-CN76uaUdEKvfhoNF');
@@ -419,11 +431,125 @@ test('withdrawal while Google loads blocks phone initialization until consent is
 });
 
 test('phone initialization and callback preserve the existing one-time form conversion', () => {
-  const h = run({ choice: saved({ ads: true }), label: null, links: [{}] });
+  const h = run({ choice: saved({ ads: true }), label: null, links: [{}], receipt: freshReceipt() });
   h.loadGoogle();
   h.phoneConfigs()[0][2].phone_conversion_callback('0800 1234567', '+498001234567');
   h.select();
   h.select({ ads: true });
   assert.equal(h.conversions().length, 1);
   assert.equal(h.conversions()[0][2].send_to, 'AW-18528448427/Oo2-CN76uaUdEKvfhoNF');
+});
+
+test('a direct thank-you visit or consent acceptance never invents a successful form submission', () => {
+  for (const path of ['/danke', '/danke/', '/danke.html', '/danke.html/']) {
+    const h = run({ path, choice: saved({ ads: true }) });
+    h.loadGoogle();
+    h.select({ ads: true });
+    assert.equal(h.conversions().length, 0, path);
+    assert.equal(h.storageWrites.length, 0);
+  }
+  const h = run();
+  h.select({ ads: true }); h.loadGoogle();
+  assert.equal(h.conversions().length, 0);
+});
+
+test('only an opted-in successful submission creates a random receipt without contact data, consumed once across navigation and reload', () => {
+  const choice = saved({ ads: true });
+  const landing = run({ path: '/', choice });
+  landing.loadGoogle();
+  assert.equal(landing.storageWrites.length, 0, 'Simply visiting the form stores no receipt');
+  assert.equal(landing.window.PaschenCookieConsent.recordSuccessfulSubmission(), true);
+  const receipt = JSON.parse(landing.storage.get(RECEIPT_KEY));
+  assert.match(receipt.id, /^PE-C-[A-F0-9-]+$/);
+  assert.equal(receipt.version, 1);
+  assert.deepEqual(Object.keys(receipt).sort(), ['createdAt', 'id', 'version']);
+  assert.doesNotMatch(JSON.stringify(receipt), /PRIVATE_|private@example/);
+  assert.equal(landing.conversions().length, 0, 'Only the confirmation page emits the event');
+  assert.equal(landing.window.PaschenCookieConsent.recordSuccessfulSubmission(), false);
+  assert.equal(landing.storageWrites.length, 1, 'Repeated calls cannot replace the receipt ID');
+  const confirmation = run({ choice, storage: landing.storage });
+  assert.equal(confirmation.conversions().length, 0, 'Wait for tag loading and consent recheck');
+  confirmation.loadGoogle();
+  assert.equal(confirmation.conversions().length, 1);
+  assert.equal(confirmation.conversions()[0][2].transaction_id, receipt.id);
+  assert.equal(confirmation.storage.has(RECEIPT_KEY), false);
+  confirmation.select({ ads: true });
+  assert.equal(confirmation.conversions().length, 1);
+  const refreshed = run({ choice, storage: landing.storage });
+  refreshed.loadGoogle();
+  assert.equal(refreshed.conversions().length, 0, 'A reload cannot replay the consumed submission');
+});
+
+test('no Ads consent means no receipt and no retroactive conversion after opt-in', () => {
+  for (const choice of [undefined, saved(), saved({ analytics: true }), saved({ lead: true })]) {
+    const h = run({ path: '/', choice });
+    assert.equal(h.window.PaschenCookieConsent.recordSuccessfulSubmission(), false);
+    assert.equal(h.storageWrites.length, 0);
+    assert.equal(h.storage.has(RECEIPT_KEY), false);
+    h.select({ ads: true }); h.loadGoogle();
+    const next = run({ choice: saved({ ads: true }), storage: h.storage });
+    next.loadGoogle();
+    assert.equal(next.conversions().length, 0);
+  }
+});
+
+test('withdrawal before tag loading removes a pending receipt permanently', () => {
+  const h = run({ choice: saved({ ads: true }), receipt: freshReceipt() });
+  assert.equal(h.storage.has(RECEIPT_KEY), true);
+  h.select();
+  assert.equal(h.storage.has(RECEIPT_KEY), false);
+  h.loadGoogle(); h.select({ ads: true });
+  assert.equal(h.conversions().length, 0);
+});
+
+test('expired, future, malformed and contact-like receipts are discarded without conversions', () => {
+  const cases = [
+    '{broken', 'null', '{}',
+    JSON.stringify({version: 2, id: RECEIPT_ID, createdAt: Date.now()}),
+    JSON.stringify({version: 1, id: RECEIPT_ID, createdAt: Date.now() - 30 * 60 * 1000}),
+    JSON.stringify({version: 1, id: RECEIPT_ID, createdAt: Date.now() + 60 * 1000}),
+    JSON.stringify({version: 1, id: RECEIPT_ID, createdAt: 'not-a-time'}),
+    JSON.stringify({version: 1, id: 'private@example.invalid', createdAt: Date.now()}),
+  ];
+  for (const receipt of cases) {
+    const h = run({ choice: saved({ ads: true }), receipt });
+    assert.doesNotThrow(() => h.loadGoogle());
+    assert.equal(h.conversions().length, 0, receipt);
+    assert.equal(h.storage.has(RECEIPT_KEY), false);
+    assert.doesNotMatch(JSON.stringify(h.commands()), /private@example/);
+  }
+});
+
+test('unavailable or non-removable session storage fails closed without breaking the inquiry', () => {
+  const landing = run({ path: '/', choice: saved({ ads: true }), storageBlocked: true });
+  landing.loadGoogle();
+  assert.equal(landing.window.PaschenCookieConsent.recordSuccessfulSubmission(), false);
+  assert.equal(landing.conversions().length, 0);
+  for (const options of [{storageBlocked: true}, {removeBlocked: true}]) {
+    const h = run({ choice: saved({ ads: true }), receipt: freshReceipt(), ...options });
+    assert.doesNotThrow(() => h.loadGoogle());
+    assert.equal(h.conversions().length, 0);
+  }
+});
+
+
+test('a duplicated pending tab retains the same transaction ID for Google Ads deduplication', () => {
+  const receipt = freshReceipt();
+  const first = run({ choice: saved({ ads: true }), receipt });
+  const copied = run({ choice: saved({ ads: true }), receipt });
+  first.loadGoogle(); copied.loadGoogle();
+  assert.equal(first.conversions()[0][2].transaction_id, RECEIPT_ID);
+  assert.equal(copied.conversions()[0][2].transaction_id, RECEIPT_ID);
+  assert.equal(first.storage.has(RECEIPT_KEY), false);
+  assert.equal(copied.storage.has(RECEIPT_KEY), false);
+});
+
+test('a successful request can be recorded before the Google library has loaded', () => {
+  const choice = saved({ ads: true });
+  const landing = run({ path: '/', choice });
+  assert.equal(landing.window.PaschenCookieConsent.recordSuccessfulSubmission(), true);
+  assert.equal(landing.conversions().length, 0);
+  const next = run({ choice, storage: landing.storage });
+  next.loadGoogle();
+  assert.equal(next.conversions().length, 1);
 });

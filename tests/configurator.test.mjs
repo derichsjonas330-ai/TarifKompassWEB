@@ -113,6 +113,7 @@ function harness(page = 'index.html', response = async () => ({ ok: true, status
     PaschenCookieConsent: {
       syncLeadFields(target) { assert.equal(target, form); hooks.push('sync'); named('cookie_einwilligung').value = 'OFFLINE_CONSENT'; },
       ensureRequestId(target) { assert.equal(target, form); hooks.push('id'); named('vorgangs_id').value = 'OFFLINE_REQUEST_ID'; },
+      recordSuccessfulSubmission() { hooks.push('confirmed'); },
     },
   };
   class LocalFormData {
@@ -129,7 +130,7 @@ function harness(page = 'index.html', response = async () => ({ ok: true, status
     fetch: async (url, options) => { requests.push({ url, ...options, data: new URLSearchParams(options.body) }); return response(requests.length); },
   }, { timeout: 1000 });
   const h = {
-    form, elements, controls, steps, bars, submitButton, requests, redirects, hooks, scrolls, focuses,
+    form, elements, controls, steps, bars, submitButton, requests, redirects, hooks, scrolls, focuses, window,
     get: id => { assert.ok(elements.has(id), 'Missing real form element: ' + id); return elements.get(id); },
     value(id, value) { h.get(id).value = value; },
     async change(id, checked) { const input = h.get(id); input.checked = checked; await input.dispatch('change'); },
@@ -339,7 +340,7 @@ for (const page of Object.keys(pages)) {
       assert.equal(request.data.get('email'), email);
       assert.equal(request.data.get('cookie_einwilligung'), 'OFFLINE_CONSENT');
       assert.equal(request.data.get('vorgangs_id'), 'OFFLINE_REQUEST_ID');
-      assert.deepEqual(h.hooks, ['sync', 'id']); assert.deepEqual(h.redirects, ['/danke']);
+      assert.deepEqual(h.hooks, ['sync', 'id', 'confirmed']); assert.deepEqual(h.redirects, ['/danke']);
       assert.deepEqual(h.active(), ['success']);
     });
   }
@@ -386,12 +387,14 @@ test('pending delivery cannot submit twice and success appears only after the re
   const pending = h.submit();
   assert.equal(h.requests.length, 1); assert.equal(h.submitButton.disabled, true);
   assert.deepEqual(h.active(), ['2']); assert.deepEqual(h.redirects, []);
+  assert.equal(h.hooks.includes('confirmed'), false, 'Pending POST is not a conversion');
   await h.submit(); assert.equal(h.requests.length, 1);
   await h.click('back'); assert.deepEqual(h.active(), ['2'], 'Navigation stays locked during delivery');
   const scrollCount = h.scrolls.length;
   assert.equal(await h.cta(), true, 'Offer entry is intercepted while delivery is pending');
   assert.deepEqual(h.active(), ['2']); assert.equal(h.scrolls.length, scrollCount);
   resolveResponse({ ok: true, status: 200 }); await pending;
+  assert.equal(h.hooks.filter(hook => hook === 'confirmed').length, 1);
   assert.deepEqual(h.active(), ['success']); assert.deepEqual(h.redirects, ['/danke']);
 });
 
@@ -406,6 +409,18 @@ for (const failure of ['server', 'network']) {
     assert.deepEqual(h.active(), ['2']); assert.deepEqual(h.redirects, []);
     assert.equal(h.submitButton.disabled, false); assert.equal(h.get('err4').classList.contains('on'), true);
     assert.equal(h.get('k-name').value, 'Offline Testperson');
+    assert.equal(h.hooks.includes('confirmed'), false, 'Failed delivery never produces a conversion receipt');
     await h.submit(); assert.equal(h.requests.length, 2); assert.deepEqual(h.redirects, ['/danke']);
   });
 }
+
+
+test('an unavailable measurement hook cannot turn a confirmed delivery into an error', async () => {
+  const h = harness(); h.tariff(); await h.click('next'); h.contact();
+  h.window.PaschenCookieConsent.recordSuccessfulSubmission = () => { throw new Error('Optional tracking unavailable'); };
+  await h.submit();
+  assert.equal(h.requests.length, 1);
+  assert.deepEqual(h.active(), ['success']);
+  assert.deepEqual(h.redirects, ['/danke']);
+  assert.equal(h.get('err4').textContent, '');
+});

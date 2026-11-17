@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="/assets/cost-example.css">
   <link rel="stylesheet" href="/assets/service-promises.css">
   <link rel="stylesheet" href="/assets/configurator-compact.css">
+  <link rel="stylesheet" href="/assets/landing-clarity.css">
   <script defer src="/assets/cookie-consent.js"></script>
   <script defer src="/assets/configurator.js"></script>
   <script defer src="/assets/mobile.js"></script>
@@ -41,6 +42,7 @@
     <header class="mobile-hero">
       <div class="hero-copy wrap">
         <h1>Ihr günstiger Strom- und Gastarif: <em>persönlich gefunden.</em></h1>
+        <p class="hero-purpose">Persönliche Beratung zum Strom- und Gasanbieterwechsel – kostenlos und unverbindlich.</p>
         <p class="hero-scope">Aus verfügbaren Angeboten ausgewählter Partneranbieter.</p>
       </div>
     </header>
@@ -111,22 +113,22 @@
                 <input id="k-kwh" name="kwh" type="text" inputmode="numeric" placeholder="z. B. 3200" aria-describedby="k-verbrauch-hint"></div>
             </div>
             <p class="hint konf-consumption-hint" id="k-verbrauch-hint">Freiwillige Angabe. Sie können auch ohne Jahresverbrauch fortfahren.</p>
-            <button class="btn" type="button" data-next>Sparangebot kostenlos anfordern</button>
-            <p class="konf-note">Noch Ihre Kontaktdaten, dann ist Ihre Anfrage fertig.</p>
+            <button class="btn" type="button" data-next>Weiter zu Ihren Kontaktdaten <span aria-hidden="true">→</span></button>
+            <p class="konf-note">Noch ein Schritt. Ihre Anfrage wird erst danach gesendet.</p>
           </section>
 
           <!-- Schritt 2: Kontakt -->
           <section class="konf-step" data-step="2" tabindex="-1" hidden>
             <span class="konf-kicker">Ihr Kontakt · Schritt 2 von 2</span>
-            <p class="konf-q">Wohin darf ich Ihre persönliche Einschätzung senden?</p>
+            <p class="konf-q">Unter welcher Telefonnummer darf Stefanos Sie zu Ihrem Wechselangebot kontaktieren?</p>
             <p class="konf-err" id="err4" role="alert"></p>
-            <div class="field"><label for="k-name">Vor- und Nachname</label>
-              <input id="k-name" name="name" type="text" placeholder="Ihr Name" autocomplete="name"></div>
+            <div class="field"><label for="k-name">Vor- und Nachname (Pflichtfeld)</label>
+              <input id="k-name" name="name" type="text" placeholder="Ihr Name" autocomplete="name" required></div>
             <div class="field"><label for="k-telefon">Telefon (Pflichtfeld)</label>
               <input id="k-telefon" name="telefon" type="tel" placeholder="Ihre Telefonnummer" autocomplete="tel" maxlength="100" aria-describedby="k-kontakt-hint" required></div>
             <div class="field"><label for="k-email">E-Mail (optional)</label>
               <input id="k-email" name="email" type="email" placeholder="Ihre E-Mail-Adresse" autocomplete="email" aria-describedby="k-kontakt-hint">
-              <p class="hint" id="k-kontakt-hint">Für die persönliche Rückmeldung benötigen wir Ihre Telefonnummer. Die E-Mail-Adresse ist freiwillig.</p></div>
+              <p class="hint" id="k-kontakt-hint">Stefanos meldet sich innerhalb von 24 Stunden persönlich bei Ihnen. Ihre E-Mail-Adresse ist freiwillig.</p></div>
             <input id="k-kontakt" name="kontakt" type="hidden">
             <div class="consent"><input type="checkbox" id="k-consent" name="datenschutzhinweis" value="zur Kenntnis genommen">
               <label for="k-consent">Ich habe die <a href="/datenschutz.html" target="_blank" rel="noopener" style="color:var(--navy)">Datenschutzerklärung</a> zur Kenntnis genommen.</label></div>
@@ -134,7 +136,7 @@
               <button class="konf-back" type="button" data-back>‹ Zurück</button>
               <button class="btn" type="submit">Sparangebot kostenlos anfordern</button>
             </div>
-            <p class="konf-sub">Kostenfrei &amp; unverbindlich · persönliche Prüfung, kein Automat</p>
+            <p class="konf-sub">Kostenfrei &amp; unverbindlich. Ein Wechsel erfolgt nur mit Ihrem Auftrag.</p>
           </section>
 
           <!-- Ergebnis -->
@@ -156,6 +158,21 @@
           </section>
 
         </form>
+        <aside class="konf-advisor" aria-label="Ihr persönlicher Ansprechpartner">
+          <div class="konf-advisor-person">
+            <img src="/assets/stefanos-paschen-portrait.webp" alt="Stefanos Paschen" width="48" height="60" decoding="async">
+            <div>
+              <span class="konf-advisor-label">Persönlich für Sie da</span>
+              <strong>Stefanos Paschen</strong>
+              <span class="konf-advisor-hours">Wechselberatung · 9:00–18:00 Uhr</span>
+            </div>
+          </div>
+          <div class="konf-advisor-links">
+            <a href="tel:+4917616818944" aria-label="Stefanos Paschen zur Wechselberatung anrufen">0176 16818944</a>
+            <a class="konf-review-link" href="https://de.trustpilot.com/review/paschenenergie.de" target="_blank" rel="noopener noreferrer">Trustpilot-Profil ansehen <span aria-hidden="true">↗</span><span class="visually-hidden"> (neuer Tab)</span></a>
+          </div>
+          <p class="konf-service-note">Fragen zu Ihrer bestehenden Rechnung beantwortet Ihr aktueller Energieversorger.</p>
+        </aside>
       </div>
     </div>
         <p class="form-assurance"><span aria-hidden="true">✓</span> Unverbindlich anfragen. Wechsel nur mit Ihrem Auftrag.</p>

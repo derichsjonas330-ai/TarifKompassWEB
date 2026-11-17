@@ -16,12 +16,15 @@
   const CHOICE_COOKIE = 'pe_cookie_choice';
   const LEAD_COOKIE = 'pe_lead_id';
   const FIRST_CONTACT_COOKIE = 'pe_first_contact';
+  const ADS_FORM_RECEIPT = 'pe_ads_form_receipt';
+  const ADS_FORM_RECEIPT_TTL = 30 * 60 * 1000;
   const pageEnteredAt = new Date().toISOString();
   let analyticsStarted = false;
   let googleStarted = false;
   let googleReady = false;
   let adsStarted = false;
   let adsConversionSent = false;
+  let adsSubmissionRecorded = false;
   let adsPhoneStarted = false;
   let adsPhoneGeneration = 0;
   let adsPhoneLinks = [];
@@ -155,6 +158,42 @@
     clearCookies(names.filter(function(name){ return /^_gcl_/.test(name) || name === 'gwcc'; }));
   }
 
+  function clearFormReceipt(){
+    try{ window.sessionStorage.removeItem(ADS_FORM_RECEIPT); }
+    catch(_error){ /* Tracking storage may be blocked; the form must still work. */ }
+  }
+
+  // Called only after Netlify acknowledges the form POST, never on a button click
+  // or a page view. Keep this random conversion ID separate from contact/lead data.
+  function recordSuccessfulSubmission(){
+    const choice = parseChoice();
+    if(!choice || !choice.ads || adsSubmissionRecorded) return false;
+    const receipt = {version:1, id:'PE-C-' + createLeadId().slice(3), createdAt:Date.now()};
+    try{
+      window.sessionStorage.setItem(ADS_FORM_RECEIPT, JSON.stringify(receipt));
+      adsSubmissionRecorded = true;
+      return true;
+    } catch(_error){
+      // Fail closed rather than count an unverified thank-you visit.
+      return false;
+    }
+  }
+
+  function consumeFormReceipt(){
+    try{
+      const raw = window.sessionStorage.getItem(ADS_FORM_RECEIPT);
+      if(!raw) return null;
+      // Remove before emitting, so reloads or repeated consent updates cannot replay it.
+      window.sessionStorage.removeItem(ADS_FORM_RECEIPT);
+      const receipt = JSON.parse(raw);
+      if(receipt.version !== 1 || typeof receipt.id !== 'string' ||
+        !/^PE-C-(?:[A-F0-9]{8}(?:-[A-F0-9]{4}){3}-[A-F0-9]{12}|[A-F0-9]{32}|[A-Z0-9]{8,16}-[A-Z0-9]{1,12})$/.test(receipt.id) ||
+        !Number.isFinite(receipt.createdAt) || receipt.createdAt > Date.now() ||
+        Date.now() - receipt.createdAt >= ADS_FORM_RECEIPT_TTL) return null;
+      return receipt;
+    } catch(_error){ return null; }
+  }
+
   function restorePhoneLinks(){
     if(adsPhoneStarted) adsPhoneGeneration++;
     adsPhoneStarted = false;
@@ -235,6 +274,7 @@
     if(!analytics) clearAnalyticsCookies();
     if(!ads){
       clearAdsCookies();
+      clearFormReceipt();
       restorePhoneLinks();
     }
     if(googleStarted) window.gtag('consent', 'update', consentSettings(analytics, ads));
@@ -284,12 +324,16 @@
     }
     if(ads) configurePhoneTracking();
     if(ads && ADS_CONVERSION_LABEL && !adsConversionSent && /^\/danke(?:\.html)?\/?$/.test(window.location.pathname)){
-      adsConversionSent = true;
-      window.gtag('event', 'conversion', {
-        send_to:ADS_ID + '/' + ADS_CONVERSION_LABEL,
-        page_location:withoutUrlParameters(window.location.href),
-        page_referrer:withoutUrlParameters(document.referrer)
-      });
+      const receipt = consumeFormReceipt();
+      if(receipt){
+        adsConversionSent = true;
+        window.gtag('event', 'conversion', {
+          send_to:ADS_ID + '/' + ADS_CONVERSION_LABEL,
+          transaction_id:receipt.id,
+          page_location:withoutUrlParameters(window.location.href),
+          page_referrer:withoutUrlParameters(document.referrer)
+        });
+      }
     }
   }
 
@@ -424,7 +468,7 @@
             '<label class="pe-cookie-option"><input type="checkbox" id="pe-consent-analytics"><span><strong>Statistik mit Google Analytics</strong><span>Google Ireland Limited verarbeitet Nutzungs- und Gerätedaten, damit wir unsere Website verbessern können. Eine Verarbeitung in den USA ist möglich. Analyse-Cookies: bis zu sechs Monate. Keine personalisierte Werbung.</span></span></label>' +
             '<label class="pe-cookie-option"><input type="checkbox" id="pe-consent-contentsquare"><span><strong>Nutzungsanalyse mit Contentsquare</strong><span>Contentsquare verarbeitet Klicks, Scrollbewegungen, Seitenaufrufe und technische Gerätedaten für unsere Nutzungsanalyse, Heatmaps und Sitzungswiedergaben. Formulareingaben und Ihre Anfrage-Zusammenfassung werden maskiert. Der Anbieter beschreibt auch eigene Zwecke zur Weiterentwicklung seiner Dienste einschließlich maschinellen Lernens sowie Benchmarking bei Nutzung entsprechender Dienste. Analyse-Kennungen: bis zu 13 Monate; Nutzungsdaten werden davon getrennt gespeichert. Verarbeitung außerhalb der EU, auch in den USA, möglich. Nur mit Ihrer eigenen Zustimmung.</span></span></label>' +
             '<label class="pe-cookie-option"><input type="checkbox" id="pe-consent-marketing"><span><strong>Marketing mit Meta Pixel</strong><span>Meta Platforms Ireland Limited verarbeitet Ihre IP-Adresse, Seitenaufrufe und Browserkennungen zur Werbemessung und für personalisierte Werbung auf Facebook und Instagram. Eine Verknüpfung mit Ihrem Meta-Konto und eine Verarbeitung in den USA sind möglich. Pixel-Cookies: in der Regel 90 Tage, bei weiteren Besuchen erneuerbar. Nur mit Ihrer Zustimmung.</span></span></label>' +
-            '<label class="pe-cookie-option"><input type="checkbox" id="pe-consent-ads"><span><strong>Werbemessung mit Google Ads</strong><span>Google Ireland Limited verarbeitet Seitenaufrufe, den Aufruf der Bestätigungsseite, IP-Adresse, Browserdaten und Anzeigenklickkennungen zur Werbemessung. Nach Anzeigenbesuchen kann eine Google-Weiterleitungsnummer Anrufe zuordnen; dabei werden Anrufzeitpunkt, Dauer, Verbindungsstatus und gegebenenfalls die Anrufernummer verarbeitet. Eine Verarbeitung in den USA ist möglich. Cookies zur Anzeigenzuordnung: in der Regel bis zu 90 Tage. Keine personalisierte Werbung durch diese Einbindung. Nur mit Ihrer Zustimmung.</span></span></label>' +
+            '<label class="pe-cookie-option"><input type="checkbox" id="pe-consent-ads"><span><strong>Werbemessung mit Google Ads</strong><span>Google Ireland Limited verarbeitet Seitenaufrufe, bestätigte Formularanfragen, IP-Adresse, Browserdaten und Anzeigenklickkennungen zur Werbemessung. Nach erfolgreichem Versand speichern wir mit Ihrer Zustimmung eine zufällige Messkennung vorübergehend in diesem Browser-Tab. Sie ist 30 Minuten gültig und wird nach Verwendung, bei Widerruf oder beim Schließen des Tabs entfernt; abgelaufene Einträge entfernen wir bei der nächsten Prüfung. Kontaktdaten sind darin nicht enthalten. Nach Anzeigenbesuchen kann eine Google-Weiterleitungsnummer Anrufe zuordnen; dabei werden Anrufzeitpunkt, Dauer, Verbindungsstatus und gegebenenfalls die Anrufernummer verarbeitet. Eine Verarbeitung in den USA ist möglich. Cookies zur Anzeigenzuordnung: in der Regel bis zu 90 Tage. Keine personalisierte Werbung durch diese Einbindung. Nur mit Ihrer Zustimmung.</span></span></label>' +
           '</fieldset>' +
           '<p class="pe-cookie-details"><a href="/datenschutz#contentsquare">Details zu Contentsquare</a> · <a href="/datenschutz#google-ads">Details zu Google Ads</a> · <a href="/datenschutz#meta-pixel">Details zu Meta Pixel</a> · <a href="/datenschutz#cookie-widerruf">Einwilligung widerrufen</a></p>' +
             '</div>' +
@@ -520,7 +564,8 @@
     getChoice:parseChoice,
     openSettings:openSettings,
     syncLeadFields:syncLeadFields,
-    ensureRequestId:ensureRequestId
+    ensureRequestId:ensureRequestId,
+    recordSuccessfulSubmission:recordSuccessfulSubmission
   };
 })();
 
