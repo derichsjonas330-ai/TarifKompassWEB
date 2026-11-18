@@ -105,7 +105,6 @@ nav{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.98);box-shadow
 .card-alt{margin-top:1.1rem;text-align:center;font-size:.92rem;color:var(--grau)}
 .card-alt a{color:var(--navy);font-weight:600}
 .hero-side{display:grid;gap:1.15rem;align-content:start}
-.berater-card{background:#fff;border:1px solid var(--linie);border-radius:var(--radius);padding:1.35rem 1.5rem;box-shadow:var(--shadow);display:flex;gap:1.15rem;align-items:center}
 .photo-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;background:linear-gradient(155deg,var(--navy-hell),var(--gold-hell) 145%);color:var(--navy);border:1px solid var(--linie)}
 .photo-slot svg{opacity:.5}
 .photo-slot-label{font-size:.7rem;font-weight:600;letter-spacing:.02em;color:var(--navy);opacity:.72;text-align:center;padding:0 1.1rem;line-height:1.4}
@@ -116,9 +115,6 @@ nav{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.98);box-shadow
 .advisor-photo{display:block;object-fit:cover;object-position:center;border:3px solid var(--gold-hell);background:#fff}
 @media(max-width:480px){.advisor-slot{width:72px;height:90px}.advisor-slot svg{width:26px;height:26px}}
 .advisor-slot.sm{width:72px;height:88px}
-.berater-card h3{color:var(--navy);font-size:1.08rem;margin-bottom:.1rem}
-.berater-card .role{font-size:.82rem;color:var(--grau);margin-bottom:.45rem;line-height:1.45}
-.berater-card .bq{font-family:var(--fd);font-weight:600;font-size:.95rem;line-height:1.55;color:var(--tinte)}
 .opt{font-weight:400;color:var(--grau)}
 .bekannt{border-top:1px solid var(--linie);background:#fff;position:relative;z-index:2}
 .bekannt .wrap{display:flex;flex-wrap:wrap;gap:1.3rem 2.4rem;align-items:center;justify-content:center;padding:1.5rem clamp(1.25rem,4vw,2.5rem);font-size:.9rem;color:var(--grau)}
@@ -412,14 +408,27 @@ section h2{max-width:30ch}
 .hero .konf .btn{background:#d6a543;color:#142c42;box-shadow:none;font-weight:700}
 .price-promise{text-align:center;padding:10px 16px;background:#fff;border-radius:10px;color:var(--navy);font-size:.9rem;line-height:1.4}
 .price-promise p{font-size:.74rem;color:var(--grau);max-width:57ch;margin:4px auto 0}
-.hero .berater-card{padding:16px 20px;box-shadow:none;gap:16px}
-.hero .berater-card h2{font-size:1.15rem;margin:0 0 3px}
-.hero .berater-card .role{margin-bottom:4px}
-.hero .advisor-slot{width:60px;height:74px;border-width:2px}
-.advisor-trust{font-size:.8rem;line-height:1.45;color:var(--navy);font-weight:600}
-.hero-advice{font-size:.94rem;line-height:1.6;color:var(--grau);padding:14px 16px;background:#fff;border-radius:10px}
-.hero-advice p+p{margin-top:10px}
-.hero-advice .advice-note{font-size:.78rem}
+.advisor-profile {
+  padding-block: clamp(2rem, 5vw, 3.75rem);
+  background: var(--navy-hell);
+}
+.advisor-profile .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: start;
+  max-width: 1120px;
+}
+.advisor-person { display: flex; align-items: center; gap: 1rem; }
+.advisor-person h2 { margin: .15rem 0 .45rem; font-size: clamp(1.6rem, 2.7vw, 2rem); color: var(--navy-dunkel); }
+.advisor-person p { color: var(--grau); font-size: .94rem; line-height: 1.45; }
+.advisor-person .advisor-trust { color: var(--navy); font-size: .85rem; font-weight: 600; }
+.advisor-bio { max-width: 65ch; color: var(--tinte); }
+.advisor-bio p + p { margin-top: .8rem; }
+.advisor-bio .advisor-note { color: var(--grau); font-size: .88rem; }
+@media (max-width: 760px) {
+  .advisor-profile .wrap { grid-template-columns: 1fr; gap: 1.25rem; max-width: 680px; }
+}
 .steps,.experts{padding:42px 0}
 .steps h2,.experts h2{font-size:clamp(1.5rem,2.6vw,2rem)}
 .steps-grid{margin-top:22px;gap:16px}
@@ -435,7 +444,7 @@ section h2{max-width:30ch}
 .landing-faq p{max-width:75ch;color:var(--grau);font-size:.94rem;padding:0 0 18px}
 .contact-strip{margin-top:28px}
 .final{padding:42px 0}
-@media(max-width:600px){.hero-scene img{object-position:42% center;filter:blur(4px) saturate(.8)}.hero .wrap{padding:22px 16px 28px}.hero .konf-body{padding:20px 16px}.hero .berater-card{padding:14px}.advisor-trust{font-size:.76rem}}
+@media(max-width:600px){.hero-scene img{object-position:42% center;filter:blur(4px) saturate(.8)}.hero .wrap{padding:22px 16px 28px}.hero .konf-body{padding:20px 16px}}
 </style>
 <link rel="stylesheet" href="/assets/configurator-compact.css">
 <link rel="stylesheet" href="/assets/landing-clarity.css">
@@ -599,21 +608,6 @@ section h2{max-width:30ch}
     </div>
     </div>
     </div>
-    <div class="hero-followup">
-    <div class="berater-card">
-      <img class="advisor-slot advisor-photo" src="assets/stefanos-paschen-portrait.webp" alt="Stefanos Paschen, persönlicher Berater für Stromvergleich und Gasvergleich" width="84" height="104" decoding="async">
-      <div>
-        <h2>Stefanos Paschen</h2>
-        <p class="role">Ihr persönlicher Energieberater</p>
-        <p class="advisor-trust">3 Jahre Erfahrung · Direkter Kontakt statt Callcenter</p>
-      </div>
-    </div>
-    <div class="hero-advice">
-      <p>Seit drei Jahren finde ich im persönlichen Gespräch und bei Beratungen vor Ort günstige Tarife mit passenden Konditionen für meine Kunden. Denn der niedrigste Preis allein macht noch keinen guten Vertrag. Ich schaue für Sie auch auf Laufzeit, Preisgarantie und Vertragsbedingungen.</p>
-      <p>Bei Fragen erreichen Sie mich direkt. Wenn ich gerade in einer Beratung bin, melde ich mich persönlich zurück.</p>
-      <p class="advice-note">Kein Honorar für Beratung und Vermittlung. Meine Vergütung erfolgt ausschließlich durch Provisionen des vermittelten Versorgers; der Energietarif hat eigene Kosten.</p>
-    </div>
-    </div>
   </div>
 </header>
 
@@ -704,6 +698,24 @@ section h2{max-width:30ch}
         <ul><li>Sie behalten die Entscheidung</li><li>Unterstützung bei Anmeldung und Wechsel</li></ul></div>
     </div>
     <div class="cta-row rv"><a class="btn blau" href="#analyse">Sparangebot kostenlos anfordern</a></div>
+  </div>
+</section>
+
+<section class="advisor-profile" aria-labelledby="advisor-title">
+  <div class="wrap">
+    <div class="advisor-person">
+      <img class="advisor-slot advisor-photo" src="/assets/stefanos-paschen-portrait.webp" alt="" width="84" height="104" loading="lazy" decoding="async">
+      <div>
+        <p>Ihr persönlicher Energieberater</p>
+        <h2 id="advisor-title">Stefanos Paschen</h2>
+        <p class="advisor-trust">3 Jahre Erfahrung · Direkter Kontakt statt Callcenter</p>
+      </div>
+    </div>
+    <div class="advisor-bio">
+      <p>Seit drei Jahren finde ich im persönlichen Gespräch und bei Beratungen vor Ort günstige Tarife mit passenden Konditionen für meine Kunden. Denn der niedrigste Preis allein macht noch keinen guten Vertrag. Ich schaue für Sie auch auf Laufzeit, Preisgarantie und Vertragsbedingungen.</p>
+      <p>Bei Fragen erreichen Sie mich direkt. Wenn ich gerade in einer Beratung bin, melde ich mich persönlich zurück.</p>
+      <p class="advisor-note">Kein Honorar für Beratung und Vermittlung. Meine Vergütung erfolgt ausschließlich durch Provisionen des vermittelten Versorgers; der Energietarif hat eigene Kosten.</p>
+    </div>
   </div>
 </section>
 
