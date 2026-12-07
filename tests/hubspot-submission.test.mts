@@ -22,10 +22,11 @@ const example = {
   datenschutzhinweis: 'zur Kenntnis genommen',
 };
 
-test('phone-only request preserves full name, phone and leading zero ZIP without invented email', () => {
+test('legacy request preserves its supplied name in details, phone and leading zero ZIP without invented email', () => {
   const payload = toHubSpotSubmission(example)!;
   const fields = Object.fromEntries(payload.fields.map(field => [field.name, field.value]));
-  assert.equal(fields.pe_vollstandiger_name, example.name);
+  assert.equal(fields.pe_vollstandiger_name, undefined);
+  assert.match(fields.pe_tarifanfrage_details, /Vor- und Nachname: Dr\. Alex Maria Beispiel/);
   assert.equal(fields.phone, example.telefon);
   assert.equal(fields.zip, '01067');
   assert.equal(fields.email, undefined);
@@ -41,10 +42,31 @@ test('phone-only requests without a name preserve contact data without inventing
     const payload = toHubSpotSubmission({ ...example, name })!;
     const fields = Object.fromEntries(payload.fields.map(field => [field.name, field.value]));
     assert.equal(fields.pe_vollstandiger_name, undefined);
+    assert.doesNotMatch(fields.pe_tarifanfrage_details, /Vor- und Nachname:/);
     assert.equal(fields.email, undefined);
     assert.equal(fields.phone, example.telefon);
     assert.equal(fields.zip, '01067');
     assert.equal(fields.pe_vorgangs_id, example.vorgangs_id);
+  }
+});
+
+test('minimal single-step requests preserve the selected tariff without inventing missing fields', () => {
+  for (const sparte of ['Strom', 'Gas', 'Heizstrom']) {
+    for (const email of ['', 'person@example.com']) {
+      const data = {
+        pe_integration_source: 'tarifanfrage', 'form-name': 'tarifanfrage',
+        name: '', plz: '', objekt: '', kwh: '', beide_sparten: '',
+        telefon: example.telefon, email, sparte, vorgangs_id: example.vorgangs_id,
+        datenschutzhinweis: 'zur Kenntnis genommen',
+      };
+      const payload = toHubSpotSubmission(data)!;
+      assert.deepEqual(Object.fromEntries(payload.fields.map(field => [field.name, field.value])), {
+        phone: example.telefon,
+        ...(email ? { email } : {}),
+        pe_tarifanfrage_details: `Tarifprüfung: ${sparte}`,
+        pe_vorgangs_id: example.vorgangs_id,
+      });
+    }
   }
 });
 
@@ -118,6 +140,7 @@ test('tracking data and unrelated form fields never reach HubSpot', () => {
 test('invalid or incomplete requests fail visibly with no personal data in errors', () => {
   assert.throws(() => toHubSpotSubmission({ ...example, telefon: '', email: '' }), /incomplete contact data/);
   assert.throws(() => toHubSpotSubmission({ ...example, datenschutzhinweis: '' }), /privacy notice acknowledgement/);
+  assert.throws(() => toHubSpotSubmission({ ...example, sparte: '' }), /invalid energy selection/);
   assert.throws(() => toHubSpotSubmission({ ...example, email: 'private invalid address' }), error => {
     assert.ok(error instanceof Error);
     assert.ok(!error.message.includes('private'));
@@ -125,7 +148,7 @@ test('invalid or incomplete requests fail visibly with no personal data in error
   });
 });
 
-test('delivery posts the exact six-field mapping to the fixed destination', async () => {
+test('delivery posts the exact five-field legacy mapping to the fixed destination', async () => {
   const payload = toHubSpotSubmission({ ...example, email: 'person@example.com' })!;
   let calls = 0;
   await sendToHubSpot(payload, {
@@ -140,7 +163,7 @@ test('delivery posts the exact six-field mapping to the fixed destination', asyn
     }) as typeof fetch,
   });
   assert.equal(calls, 1);
-  assert.equal(payload.fields.length, 6);
+  assert.equal(payload.fields.length, 5);
 });
 
 test('429 and transient server errors are retried within a bounded delay', async () => {

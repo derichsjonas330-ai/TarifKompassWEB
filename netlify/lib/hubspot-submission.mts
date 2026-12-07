@@ -46,19 +46,29 @@ export function toHubSpotSubmission(data: SubmissionData | undefined): HubSpotSu
   }
 
   const selectedEnergy = value(data, 'sparte');
+  if (!['Strom', 'Gas', 'Heizstrom'].includes(selectedEnergy)) {
+    throw new Error('Tariff request has invalid energy selection');
+  }
+  const combinedEnergy = value(data, 'beide_sparten');
+  const object = value(data, 'objekt');
+  const postalCode = value(data, 'plz');
   const consumption = value(data, 'kwh');
+  const hasLegacyTariffData = Boolean(combinedEnergy || object || postalCode);
   const lines: [string, string][] = [
-    ['Tarifprüfung', value(data, 'beide_sparten') ? 'Strom und Gas' : selectedEnergy],
-    ['Gewählte Sparte für die Verbrauchsangabe', selectedEnergy],
-    ['Objekt', value(data, 'objekt')],
-    [value(data, 'objekt') === 'Gewerbe' ? 'Beschäftigte im Betrieb' : 'Personen im Haushalt', value(data, 'personen')],
-    // Missing consumption needs follow-up, not an estimate from a hidden field.
+    ['Tarifprüfung', combinedEnergy ? 'Strom und Gas' : selectedEnergy],
+    // The published HubSpot form no longer contains a separate name field.
+    ['Vor- und Nachname', name],
+    ['Gewählte Sparte für die Verbrauchsangabe', consumption ? selectedEnergy : ''],
+    ['Objekt', object],
+    [object === 'Gewerbe' ? 'Beschäftigte im Betrieb' : 'Personen im Haushalt', value(data, 'personen')],
+    // Legacy requests without a consumption entry need follow-up. The short
+    // form intentionally does not ask for these tariff details at all.
     consumption
       ? ['Jahresverbrauch (kWh, Kundeneingabe)', consumption]
-      : ['Jahresverbrauch', 'Nicht bekannt, persönlich klären'],
+      : ['Jahresverbrauch', hasLegacyTariffData ? 'Nicht bekannt, persönlich klären' : ''],
     ['Aktuelle Versorgung', value(data, 'situation')],
     ['Aktueller Anbieter', value(data, 'anbieter')],
-    ['Preiserhöhung / Sonderkündigungsrecht prüfen', value(data, 'erhoehung') ? 'Ja' : 'Nicht angegeben'],
+    ['Preiserhöhung / Sonderkündigungsrecht prüfen', value(data, 'erhoehung') ? 'Ja' : ''],
     ['Gewünschter Rückruf', value(data, 'rueckruf')],
   ];
   const details = lines.filter(([, text]) => text).map(([label, text]) => `${label}: ${text}`).join('\n');
@@ -68,12 +78,11 @@ export function toHubSpotSubmission(data: SubmissionData | undefined): HubSpotSu
   const add = (name: string, text: string) => {
     if (text) fields.push({ objectTypeId: '0-1', name, value: text });
   };
-  add('pe_vollstandiger_name', name);
   // Preserve the customer input, including international prefixes. Do not
   // assume the US country selected by the HubSpot visual form preview.
   add('phone', phone);
   add('email', email);
-  add('zip', value(data, 'plz'));
+  add('zip', postalCode);
   add('pe_tarifanfrage_details', details);
   add('pe_vorgangs_id', value(data, 'vorgangs_id'));
 

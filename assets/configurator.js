@@ -15,35 +15,11 @@
     form.querySelectorAll('.tile input').forEach(function(inp){
       inp.closest('.tile').classList.toggle('sel', inp.checked);
     });
-    syncConsumption();
   }
   form.querySelectorAll('.tile input').forEach(function(inp){
     inp.addEventListener('change', syncTiles);
   });
   syncTiles();
-
-  function syncConsumption(){
-    const both = document.getElementById('k-beide').checked;
-    const sparte = form.sparte.value;
-    const kwh = document.getElementById('k-kwh');
-    document.getElementById('k-kwh-lbl').textContent = (sparte === 'Gas' ? 'Gasverbrauch' : sparte === 'Heizstrom' ? 'Heizstromverbrauch' : 'Stromverbrauch') + ' pro Jahr (kWh) (optional)';
-    kwh.placeholder = sparte === 'Gas' ? 'z. B. 12000' : sparte === 'Heizstrom' ? 'z. B. 5000' : 'z. B. 3200';
-    document.getElementById('k-verbrauch-hint').textContent = 'Freiwillige Angabe. Sie können Ihre Anfrage auch ohne Jahresverbrauch senden.'
-      + (both ? ' Die Abrechnung der zweiten Sparte können Sie später nachreichen.' : '');
-    mark(kwh, false);
-    setErr('err2', '');
-  }
-  document.getElementById('k-beide').addEventListener('change', function(){
-    // "Strom und Gas" must never silently replace a heat-pump request.
-    if(document.getElementById('k-beide').checked && form.sparte.value === 'Heizstrom'){
-      form.querySelector('input[name="sparte"][value="Strom"]').checked = true;
-    }
-    syncTiles();
-  });
-  form.querySelector('input[name="sparte"][value="Heizstrom"]').addEventListener('change', function(){
-    if(form.sparte.value === 'Heizstrom') document.getElementById('k-beide').checked = false;
-    syncConsumption();
-  });
 
   /* Formular und Versandbestätigung */
   function showIntroduction(){
@@ -86,7 +62,7 @@
     el.classList.toggle('on', !!msg);
   }
   function clearErr(){
-    setErr('err2',''); setErr('err4','');
+    setErr('err4','');
     form.querySelectorAll('.field.bad').forEach(function(f){ f.classList.remove('bad'); });
   }
   function mark(el, bad){
@@ -100,15 +76,11 @@
   }
   function check(){
     clearErr();
-    const plz = document.getElementById('k-plz'), kwh = document.getElementById('k-kwh');
-    const okPlz = /^\d{5}$/.test(plz.value.trim());
-    const entered = kwh.value.trim();
-    const raw = entered.replace(/[.\s']/g,'');
-    const okKwh = entered === '' || (/^\d{1,6}$/.test(raw) && +raw > 0);
-    mark(plz, !okPlz); mark(kwh, !okKwh);
-    if(!okPlz){ setErr('err2','Bitte geben Sie eine 5-stellige Postleitzahl ein.'); focusError(plz); return false; }
-    if(!okKwh){ setErr('err2','Bitte geben Sie einen gültigen Jahresverbrauch ein, z. B. 3200, oder lassen Sie das optionale Feld leer.'); focusError(kwh); return false; }
-
+    if(!['Strom','Gas','Heizstrom'].includes(form.sparte.value)){
+      setErr('err4','Bitte wählen Sie einen Tarif aus.');
+      form.querySelector('input[name="sparte"][value="Strom"]').focus();
+      return false;
+    }
     const tel = document.getElementById('k-telefon'), email = document.getElementById('k-email'), cs = document.getElementById('k-consent');
     const phoneValue = tel.value.trim(), emailValue = email.value.trim();
     const okTel = phoneValue.length <= 100 && /^[+0(][\d\s\/().-]{6,}$/.test(phoneValue)
@@ -122,32 +94,11 @@
     return true;
   }
 
-  const nf = new Intl.NumberFormat('de-DE');
-
-  function angaben(){
-    const eigen = document.getElementById('k-kwh').value.trim().replace(/[.\s']/g,'');
-    const beide = document.getElementById('k-beide').checked;
-    return {
-      sparte: beide ? 'Strom und Gas' : form.sparte.value,
-      objekt: form.objekt.value,
-      verbrauch: eigen ? nf.format(+eigen) + ' kWh ' + form.sparte.value + ' (Ihre Angabe)' : 'Nicht bekannt, persönlich klären'
-    };
-  }
-
   function ergebnis(){
-    const r = angaben();
+    const sparte = form.sparte.value;
     document.getElementById('k-est').textContent = 'In Prüfung';
-    document.getElementById('k-verbrauch-berechnet').value = r.verbrauch;
-    document.getElementById('k-sparpotenzial').value = 'Noch nicht ermittelt';
-    const zeilen = [
-      ['Sparte', r.sparte === 'Heizstrom' ? 'Heizstrom (Wärmepumpe)' : r.sparte],
-      ['Objekt', r.objekt],
-      ['Postleitzahl', document.getElementById('k-plz').value.trim()],
-      ['Jahresverbrauch', r.verbrauch]
-    ];
-    document.getElementById('k-sum').innerHTML = zeilen.map(function(z){
-      return '<li><span>' + z[0] + '</span><span>' + z[1].replace(/[<>&]/g,'') + '</span></li>';
-    }).join('');
+    const tarif = sparte === 'Heizstrom' ? 'Heizstrom (Wärmepumpe)' : sparte;
+    document.getElementById('k-sum').innerHTML = '<li><span>Sparte</span><span>' + tarif + '</span></li>';
   }
 
   form.addEventListener('submit', async function(e){

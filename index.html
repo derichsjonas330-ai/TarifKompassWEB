@@ -485,6 +485,10 @@ section h2{max-width:30ch}
         <form id="konfForm" name="tarifanfrage" method="POST" action="/danke" data-netlify="true" netlify-honeypot="bot-field" novalidate>
           <input type="hidden" name="form-name" value="tarifanfrage">
           <input type="hidden" name="name" value="">
+          <input type="hidden" name="objekt" value="">
+          <input type="hidden" name="plz" value="">
+          <input type="hidden" name="kwh" value="">
+          <input type="hidden" name="beide_sparten" value="">
           <input type="hidden" name="situation" value="">
           <input type="hidden" name="anbieter" value="">
           <input type="hidden" name="erhoehung" value="">
@@ -517,34 +521,12 @@ section h2{max-width:30ch}
                   <span class="t-lbl">Heizstrom</span><span class="t-sub">Wärmepumpe</span></label>
               </div>
             </fieldset>
-            <div class="consent"><input type="checkbox" id="k-beide" name="beide_sparten" value="Strom und Gas gemeinsam prüfen">
-              <label for="k-beide">Ich möchte Strom und Gas gemeinsam prüfen lassen.</label></div>
-            <fieldset>
-              <legend>Für welches Objekt suchen Sie einen Tarif?</legend>
-              <div class="tiles">
-                <label class="tile"><input type="radio" name="objekt" value="Haus">
-                  <span class="t-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></span>
-                  <span class="t-lbl">Haus</span></label>
-                <label class="tile sel"><input type="radio" name="objekt" value="Wohnung" checked>
-                  <span class="t-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="1.5"/><path d="M8 6.5h2M14 6.5h2M8 10.5h2M14 10.5h2M8 14.5h2M14 14.5h2"/><path d="M10.2 21.5v-3.2h3.6v3.2"/></svg></span>
-                  <span class="t-lbl">Wohnung</span></label>
-                <label class="tile"><input type="radio" name="objekt" value="Gewerbe">
-                  <span class="t-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 21V9.5l6 4v-4l6 4V4.5l7-2V21z"/><path d="M6 17.5h1.5M11 17.5h1.5M16.5 17.5H18"/></svg></span>
-                  <span class="t-lbl">Gewerbe</span></label>
-              </div>
-            </fieldset>
-            <p class="konf-err" id="err2" role="alert"></p>
             <div class="konf-row">
-              <div class="field"><label for="k-plz">Postleitzahl</label>
-                <input id="k-plz" name="plz" type="text" inputmode="numeric" maxlength="5" placeholder="z. B. 80331" autocomplete="postal-code" required></div>
-              <div class="field"><label for="k-kwh" id="k-kwh-lbl">Stromverbrauch pro Jahr (kWh) (optional)</label>
-                <input id="k-kwh" name="kwh" type="text" inputmode="numeric" placeholder="z. B. 3200" aria-describedby="k-verbrauch-hint"></div>
               <div class="field"><label for="k-telefon">Telefonnummer</label>
                 <input id="k-telefon" name="telefon" type="tel" placeholder="Ihre Telefonnummer" autocomplete="tel" maxlength="100" aria-describedby="k-kontakt-hint" required></div>
               <div class="field"><label for="k-email">E-Mail (optional)</label>
                 <input id="k-email" name="email" type="email" placeholder="Ihre E-Mail-Adresse" autocomplete="email" maxlength="254" aria-describedby="k-kontakt-hint"></div>
             </div>
-            <p class="hint konf-consumption-hint" id="k-verbrauch-hint">Freiwillige Angabe. Sie können Ihre Anfrage auch ohne Jahresverbrauch senden.</p>
             <p class="hint" id="k-kontakt-hint">Stefanos meldet sich innerhalb von 24 Stunden persönlich bei Ihnen.</p>
             <p class="konf-err" id="err4" role="alert"></p>
             <input id="k-kontakt" name="kontakt" type="hidden">
@@ -676,7 +658,7 @@ section h2{max-width:30ch}
     </div>
     <div class="steps-grid">
       <div class="step rv"><div class="step-head"><div class="num">1</div><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span></div><h3>Situation schildern</h3>
-        <p>Sie nennen mir Tarifart, Postleitzahl und nach Möglichkeit den Jahresverbrauch. Wenn Sie Strom und Gas gemeinsam prüfen möchten, vermerken Sie das im Formular. Ihre bisherigen Vertragsdaten klären wir anschließend persönlich.</p>
+        <p>Sie wählen Ihre Tarifart aus und hinterlassen Ihre Telefonnummer. Ihre bisherigen Vertragsdaten und Ihren Verbrauch klären wir anschließend persönlich.</p>
         <ul><li>Anfrage ohne Abschlussverpflichtung</li><li>Persönliche Antwort innerhalb von 24 Stunden</li></ul></div>
       <div class="step rv"><div class="step-head"><div class="num">2</div><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg></span></div><h3>Persönliches Wechselangebot</h3>
         <p>Ich stelle passende, verfügbare Angebote ausgewählter Partneranbieter Ihren bisherigen Konditionen gegenüber. Dabei erläutere ich Kosten, Laufzeit und mögliche Preisgarantien.</p>
