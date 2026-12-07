@@ -26,7 +26,7 @@
     const both = document.getElementById('k-beide').checked;
     const sparte = form.sparte.value;
     const kwh = document.getElementById('k-kwh');
-    document.getElementById('k-kwh-lbl').textContent = (sparte === 'Gas' ? 'Gasverbrauch' : sparte === 'Heizstrom' ? 'Heizstromverbrauch' : 'Stromverbrauch') + ' pro Jahr (kWh) – optional';
+    document.getElementById('k-kwh-lbl').textContent = (sparte === 'Gas' ? 'Gasverbrauch' : sparte === 'Heizstrom' ? 'Heizstromverbrauch' : 'Stromverbrauch') + ' pro Jahr (kWh) (optional)';
     kwh.placeholder = sparte === 'Gas' ? 'z. B. 12000' : sparte === 'Heizstrom' ? 'z. B. 5000' : 'z. B. 3200';
     document.getElementById('k-verbrauch-hint').textContent = 'Freiwillige Angabe. Sie können Ihre Anfrage auch ohne Jahresverbrauch senden.'
       + (both ? ' Die Abrechnung der zweiten Sparte können Sie später nachreichen.' : '');
