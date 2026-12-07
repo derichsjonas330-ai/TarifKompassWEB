@@ -33,7 +33,7 @@ export function toHubSpotSubmission(data: SubmissionData | undefined): HubSpotSu
   const name = value(data, 'name');
   const phone = value(data, 'telefon');
   const email = value(data, 'email');
-  if (name.length < 2 || name.length > 300 || !phone) {
+  if (!phone || (name && (name.length < 2 || name.length > 300))) {
     throw new Error('Tariff request has incomplete contact data');
   }
   if (phone.length > 100 || !/^[+0(][\d\s\/().-]{6,}$/.test(phone) ||

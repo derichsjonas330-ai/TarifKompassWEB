@@ -36,6 +36,18 @@ test('phone-only request preserves full name, phone and leading zero ZIP without
   assert.ok(payload.fields.every(field => field.objectTypeId === '0-1'));
 });
 
+test('phone-only requests without a name preserve contact data without inventing a name', () => {
+  for (const name of ['', '   ', undefined]) {
+    const payload = toHubSpotSubmission({ ...example, name })!;
+    const fields = Object.fromEntries(payload.fields.map(field => [field.name, field.value]));
+    assert.equal(fields.pe_vollstandiger_name, undefined);
+    assert.equal(fields.email, undefined);
+    assert.equal(fields.phone, example.telefon);
+    assert.equal(fields.zip, '01067');
+    assert.equal(fields.pe_vorgangs_id, example.vorgangs_id);
+  }
+});
+
 test('email cannot replace a missing or blank phone number', () => {
   for (const telefon of ['', '   ', undefined]) {
     assert.throws(() => toHubSpotSubmission({ ...example, telefon, email: 'person@example.com' }), /incomplete contact data/);
@@ -60,7 +72,6 @@ test('short phone-only requests mark unknown consumption for follow-up without i
   const shortRequest = {
     'pe_integration_source': 'tarifanfrage',
     'form-name': 'tarifanfrage',
-    name: 'Offline Testperson',
     telefon: '+49 30 1234567',
     plz: '01067',
     sparte: 'Strom',
@@ -73,6 +84,7 @@ test('short phone-only requests mark unknown consumption for follow-up without i
     const payload = toHubSpotSubmission({ ...shortRequest, ...usage })!;
     const fields = Object.fromEntries(payload.fields.map(field => [field.name, field.value]));
     assert.equal(fields.phone, shortRequest.telefon);
+    assert.equal(fields.pe_vollstandiger_name, undefined);
     assert.equal(fields.email, undefined);
     assert.equal(fields.zip, '01067');
     assert.match(fields.pe_tarifanfrage_details, /Tarifprüfung: Strom/);

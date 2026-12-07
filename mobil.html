@@ -51,12 +51,13 @@
       <div class="wrap">
             <div class="konf">
       <div class="konf-bar" aria-hidden="true">
-        <i class="now"></i><i></i>
+        <i class="now"></i>
       </div>
       <div class="konf-body">
         <!-- Netlify Forms: automatische Erkennung und Verarbeitung aktiviert -->
         <form id="konfForm" name="tarifanfrage" method="POST" action="/danke" data-netlify="true" netlify-honeypot="bot-field" novalidate>
           <input type="hidden" name="form-name" value="tarifanfrage">
+          <input type="hidden" name="name" value="">
           <input type="hidden" name="situation" value="">
           <input type="hidden" name="anbieter" value="">
           <input type="hidden" name="erhoehung" value="">
@@ -72,10 +73,9 @@
           <input type="hidden" name="cookie_einwilligung" value="Keine Entscheidung">
           <p hidden aria-hidden="true"><label>Dieses Feld nicht ausfüllen: <input name="bot-field" autocomplete="off" tabindex="-1"></label></p>
 
-          <!-- Schritt 1: Tarifdaten -->
+          <!-- Tarifdaten und Kontakt -->
           <section class="konf-step" data-step="1" tabindex="-1">
-            <span class="konf-kicker">Ihre Tarifdaten · Schritt 1 von 2</span>
-            <p class="konf-err" id="err2" role="alert"></p>
+            <span class="konf-kicker">Ihre Tarif- und Kontaktdaten</span>
             <fieldset>
               <legend>Wobei möchten Sie sparen?</legend>
               <div class="tiles">
@@ -106,36 +106,24 @@
                   <span class="t-lbl">Gewerbe</span></label>
               </div>
             </fieldset>
+            <p class="konf-err" id="err2" role="alert"></p>
             <div class="konf-row">
               <div class="field"><label for="k-plz">Postleitzahl</label>
                 <input id="k-plz" name="plz" type="text" inputmode="numeric" maxlength="5" placeholder="z. B. 80331" autocomplete="postal-code" required></div>
               <div class="field"><label for="k-kwh" id="k-kwh-lbl">Stromverbrauch pro Jahr (kWh) – optional</label>
                 <input id="k-kwh" name="kwh" type="text" inputmode="numeric" placeholder="z. B. 3200" aria-describedby="k-verbrauch-hint"></div>
+              <div class="field"><label for="k-telefon">Telefonnummer (Pflichtfeld)</label>
+                <input id="k-telefon" name="telefon" type="tel" placeholder="Ihre Telefonnummer" autocomplete="tel" maxlength="100" aria-describedby="k-kontakt-hint" required></div>
+              <div class="field"><label for="k-email">E-Mail (optional)</label>
+                <input id="k-email" name="email" type="email" placeholder="Ihre E-Mail-Adresse" autocomplete="email" maxlength="254" aria-describedby="k-kontakt-hint"></div>
             </div>
-            <p class="hint konf-consumption-hint" id="k-verbrauch-hint">Freiwillige Angabe. Sie können auch ohne Jahresverbrauch fortfahren.</p>
-            <button class="btn" type="button" data-next>Weiter zu Ihren Kontaktdaten <span aria-hidden="true">→</span></button>
-            <p class="konf-note">Noch ein Schritt. Ihre Anfrage wird erst danach gesendet.</p>
-          </section>
-
-          <!-- Schritt 2: Kontakt -->
-          <section class="konf-step" data-step="2" tabindex="-1" hidden>
-            <span class="konf-kicker">Ihr Kontakt · Schritt 2 von 2</span>
-            <p class="konf-q">Unter welcher Telefonnummer darf Stefanos Sie zu Ihrem Wechselangebot kontaktieren?</p>
+            <p class="hint konf-consumption-hint" id="k-verbrauch-hint">Freiwillige Angabe. Sie können Ihre Anfrage auch ohne Jahresverbrauch senden.</p>
+            <p class="hint" id="k-kontakt-hint">Stefanos meldet sich innerhalb von 24 Stunden persönlich bei Ihnen.</p>
             <p class="konf-err" id="err4" role="alert"></p>
-            <div class="field"><label for="k-name">Vor- und Nachname (Pflichtfeld)</label>
-              <input id="k-name" name="name" type="text" placeholder="Ihr Name" autocomplete="name" required></div>
-            <div class="field"><label for="k-telefon">Telefon (Pflichtfeld)</label>
-              <input id="k-telefon" name="telefon" type="tel" placeholder="Ihre Telefonnummer" autocomplete="tel" maxlength="100" aria-describedby="k-kontakt-hint" required></div>
-            <div class="field"><label for="k-email">E-Mail (optional)</label>
-              <input id="k-email" name="email" type="email" placeholder="Ihre E-Mail-Adresse" autocomplete="email" aria-describedby="k-kontakt-hint">
-              <p class="hint" id="k-kontakt-hint">Stefanos meldet sich innerhalb von 24 Stunden persönlich bei Ihnen. Ihre E-Mail-Adresse ist freiwillig.</p></div>
             <input id="k-kontakt" name="kontakt" type="hidden">
-            <div class="consent"><input type="checkbox" id="k-consent" name="datenschutzhinweis" value="zur Kenntnis genommen">
+            <div class="consent"><input type="checkbox" id="k-consent" name="datenschutzhinweis" value="zur Kenntnis genommen" required>
               <label for="k-consent">Ich habe die <a href="/datenschutz.html" target="_blank" rel="noopener" style="color:var(--navy)">Datenschutzerklärung</a> zur Kenntnis genommen.</label></div>
-            <div class="konf-nav">
-              <button class="konf-back" type="button" data-back>‹ Zurück</button>
-              <button class="btn" type="submit">Sparangebot kostenlos anfordern</button>
-            </div>
+            <button class="btn" type="submit">Sparangebot kostenlos anfordern</button>
             <p class="konf-sub">Kostenfrei &amp; unverbindlich. Ein Wechsel erfolgt nur mit Ihrem Auftrag.</p>
           </section>
 

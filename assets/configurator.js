@@ -1,4 +1,4 @@
-/* Konfigurator: 2 Schritte, anschließend Versandbestätigung */
+/* Konfigurator: Tarif- und Kontaktdaten in einem Schritt, anschließend Versandbestätigung */
 (function(){
   const form = document.getElementById('konfForm');
   if(!form) return;
@@ -28,7 +28,7 @@
     const kwh = document.getElementById('k-kwh');
     document.getElementById('k-kwh-lbl').textContent = (sparte === 'Gas' ? 'Gasverbrauch' : sparte === 'Heizstrom' ? 'Heizstromverbrauch' : 'Stromverbrauch') + ' pro Jahr (kWh) – optional';
     kwh.placeholder = sparte === 'Gas' ? 'z. B. 12000' : sparte === 'Heizstrom' ? 'z. B. 5000' : 'z. B. 3200';
-    document.getElementById('k-verbrauch-hint').textContent = 'Freiwillige Angabe. Sie können auch ohne Jahresverbrauch fortfahren.'
+    document.getElementById('k-verbrauch-hint').textContent = 'Freiwillige Angabe. Sie können Ihre Anfrage auch ohne Jahresverbrauch senden.'
       + (both ? ' Die Abrechnung der zweiten Sparte können Sie später nachreichen.' : '');
     mark(kwh, false);
     setErr('err2', '');
@@ -45,7 +45,7 @@
     syncConsumption();
   });
 
-  /* Schrittsteuerung */
+  /* Formular und Versandbestätigung */
   function showIntroduction(){
     window.scrollTo({top:0, left:0, behavior:'instant'});
   }
@@ -69,13 +69,9 @@
     show(0);
   });
   form.addEventListener('click', function(e){
-    const next = e.target.closest('[data-next]');
-    const back = e.target.closest('[data-back]');
     const again = e.target.closest('[data-restart]');
     if(submitting) return;
-    if(next){ if(check(cur)) show(cur+1); }
-    else if(back){ clearErr(); show(Math.max(0, cur-1)); }
-    else if(again){
+    if(again){
       form.reset(); syncTiles(); clearErr(); submitting = false;
       if(submitButton){ submitButton.disabled = false; submitButton.textContent = submitLabel; }
       show(0);
@@ -98,36 +94,31 @@
     if(f) f.classList.toggle('bad', bad);
   }
   function focusError(el){
-    el.focus({preventScroll:true});
-    showIntroduction();
+    // The single-step form may exceed the mobile viewport. Let the browser
+    // scroll the invalid input into view so it can be corrected immediately.
+    el.focus();
   }
-  function check(i){
-    if(i === 0){
-      const plz = document.getElementById('k-plz'), kwh = document.getElementById('k-kwh');
-      const okPlz = /^\d{5}$/.test(plz.value.trim());
-      const entered = kwh.value.trim();
-      const raw = entered.replace(/[.\s']/g,'');
-      const okKwh = entered === '' || (/^\d{1,6}$/.test(raw) && +raw > 0);
-      mark(plz, !okPlz); mark(kwh, !okKwh);
-      if(!okPlz){ setErr('err2','Bitte geben Sie eine 5-stellige Postleitzahl ein.'); focusError(plz); return false; }
-      if(!okKwh){ setErr('err2','Bitte geben Sie einen gültigen Jahresverbrauch ein, z. B. 3200, oder lassen Sie das optionale Feld leer.'); focusError(kwh); return false; }
-      setErr('err2',''); return true;
-    }
-    if(i === 1){
-      const nm = document.getElementById('k-name'), tel = document.getElementById('k-telefon'), email = document.getElementById('k-email'), cs = document.getElementById('k-consent');
-      const phoneValue = tel.value.trim(), emailValue = email.value.trim();
-      const okNm = nm.value.trim().length > 1;
-      const okTel = phoneValue.length <= 100 && /^[+0(][\d\s\/().-]{6,}$/.test(phoneValue)
-        && phoneValue.replace(/\D/g,'').length >= 7;
-      const okEmail = emailValue === '' || /^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$/.test(emailValue);
-      mark(nm, !okNm); mark(tel, !okTel); mark(email, !okEmail);
-      if(!okNm){ setErr('err4','Bitte nennen Sie mir Ihren Namen.'); focusError(nm); return false; }
-      if(!phoneValue){ setErr('err4','Bitte geben Sie Ihre Telefonnummer an. Sie ist für die persönliche Rückmeldung erforderlich.'); focusError(tel); return false; }
-      if(!okTel){ setErr('err4','Bitte geben Sie eine gültige Telefonnummer ein.'); focusError(tel); return false; }
-      if(!okEmail){ setErr('err4','Bitte geben Sie eine gültige E-Mail-Adresse ein.'); focusError(email); return false; }
-      if(!cs.checked){ setErr('err4','Bitte bestätigen Sie, dass Sie die Datenschutzerklärung zur Kenntnis genommen haben.'); focusError(cs); return false; }
-      setErr('err4',''); return true;
-    }
+  function check(){
+    clearErr();
+    const plz = document.getElementById('k-plz'), kwh = document.getElementById('k-kwh');
+    const okPlz = /^\d{5}$/.test(plz.value.trim());
+    const entered = kwh.value.trim();
+    const raw = entered.replace(/[.\s']/g,'');
+    const okKwh = entered === '' || (/^\d{1,6}$/.test(raw) && +raw > 0);
+    mark(plz, !okPlz); mark(kwh, !okKwh);
+    if(!okPlz){ setErr('err2','Bitte geben Sie eine 5-stellige Postleitzahl ein.'); focusError(plz); return false; }
+    if(!okKwh){ setErr('err2','Bitte geben Sie einen gültigen Jahresverbrauch ein, z. B. 3200, oder lassen Sie das optionale Feld leer.'); focusError(kwh); return false; }
+
+    const tel = document.getElementById('k-telefon'), email = document.getElementById('k-email'), cs = document.getElementById('k-consent');
+    const phoneValue = tel.value.trim(), emailValue = email.value.trim();
+    const okTel = phoneValue.length <= 100 && /^[+0(][\d\s\/().-]{6,}$/.test(phoneValue)
+      && phoneValue.replace(/\D/g,'').length >= 7;
+    const okEmail = emailValue === '' || (emailValue.length <= 254 && /^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$/.test(emailValue));
+    mark(tel, !okTel); mark(email, !okEmail);
+    if(!phoneValue){ setErr('err4','Bitte geben Sie Ihre Telefonnummer an. Sie ist für die persönliche Rückmeldung erforderlich.'); focusError(tel); return false; }
+    if(!okTel){ setErr('err4','Bitte geben Sie eine gültige Telefonnummer ein.'); focusError(tel); return false; }
+    if(!okEmail){ setErr('err4','Bitte geben Sie eine gültige E-Mail-Adresse ein.'); focusError(email); return false; }
+    if(!cs.checked){ setErr('err4','Bitte bestätigen Sie, dass Sie die Datenschutzerklärung zur Kenntnis genommen haben.'); focusError(cs); return false; }
     return true;
   }
 
@@ -161,12 +152,7 @@
 
   form.addEventListener('submit', async function(e){
     e.preventDefault();
-    if(submitting) return;
-    // Enter on the first screen advances to contact instead of sending early.
-    if(cur === 0){ if(check(0)) show(1); return; }
-    if(cur !== 1) return;
-    if(!check(0)){ show(0); return; }
-    if(!check(1)) return;
+    if(submitting || cur !== 0 || !check()) return;
 
     // Keep the original contact field available for existing form notifications.
     document.getElementById('k-kontakt').value = [
@@ -196,7 +182,7 @@
           window.PaschenCookieConsent.recordSuccessfulSubmission();
         }
       } catch(_error){ /* Inquiry delivery is independent of optional tracking. */ }
-      show(2);
+      show(1);
       // Keep the confirmation visible while the success page loads.
       window.location.assign(form.getAttribute('action') || '/danke');
     } catch(err){
