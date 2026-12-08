@@ -488,7 +488,6 @@ section h2{max-width:30ch}
           <input type="hidden" name="objekt" value="">
           <input type="hidden" name="plz" value="">
           <input type="hidden" name="kwh" value="">
-          <input type="hidden" name="beide_sparten" value="">
           <input type="hidden" name="situation" value="">
           <input type="hidden" name="anbieter" value="">
           <input type="hidden" name="erhoehung" value="">
@@ -521,6 +520,8 @@ section h2{max-width:30ch}
                   <span class="t-lbl">Heizstrom</span><span class="t-sub">Wärmepumpe</span></label>
               </div>
             </fieldset>
+            <div class="consent"><input type="checkbox" id="k-beide" name="beide_sparten" value="Strom und Gas gemeinsam prüfen">
+              <label for="k-beide">Ich möchte Strom und Gas gemeinsam prüfen lassen.</label></div>
             <div class="konf-row">
               <div class="field"><label for="k-telefon">Telefonnummer</label>
                 <input id="k-telefon" name="telefon" type="tel" placeholder="Ihre Telefonnummer" autocomplete="tel" maxlength="100" aria-describedby="k-kontakt-hint" required></div>

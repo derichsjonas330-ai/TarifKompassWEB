@@ -11,13 +11,24 @@
   let submitting = false;
 
   /* Kachel-Auswahl */
+  const both = document.getElementById('k-beide');
   function syncTiles(){
     form.querySelectorAll('.tile input').forEach(function(inp){
       inp.closest('.tile').classList.toggle('sel', inp.checked);
     });
   }
   form.querySelectorAll('.tile input').forEach(function(inp){
-    inp.addEventListener('change', syncTiles);
+    inp.addEventListener('change', function(){
+      if(form.sparte.value === 'Heizstrom') both.checked = false;
+      syncTiles();
+    });
+  });
+  both.addEventListener('change', function(){
+    // Eine gemeinsame Strom-/Gasprüfung ist keine Heizstrom-Anfrage.
+    if(both.checked && form.sparte.value === 'Heizstrom'){
+      form.querySelector('input[name="sparte"][value="Strom"]').checked = true;
+    }
+    syncTiles();
   });
   syncTiles();
 
@@ -97,7 +108,7 @@
   function ergebnis(){
     const sparte = form.sparte.value;
     document.getElementById('k-est').textContent = 'In Prüfung';
-    const tarif = sparte === 'Heizstrom' ? 'Heizstrom (Wärmepumpe)' : sparte;
+    const tarif = both.checked ? 'Strom und Gas' : sparte === 'Heizstrom' ? 'Heizstrom (Wärmepumpe)' : sparte;
     document.getElementById('k-sum').innerHTML = '<li><span>Sparte</span><span>' + tarif + '</span></li>';
   }
 

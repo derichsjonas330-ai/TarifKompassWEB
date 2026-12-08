@@ -53,7 +53,7 @@ export function toHubSpotSubmission(data: SubmissionData | undefined): HubSpotSu
   const object = value(data, 'objekt');
   const postalCode = value(data, 'plz');
   const consumption = value(data, 'kwh');
-  const hasLegacyTariffData = Boolean(combinedEnergy || object || postalCode);
+  const hasLegacyTariffData = Boolean(object || postalCode);
   const lines: [string, string][] = [
     ['Tarifprüfung', combinedEnergy ? 'Strom und Gas' : selectedEnergy],
     // The published HubSpot form no longer contains a separate name field.

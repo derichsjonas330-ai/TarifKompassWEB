@@ -70,6 +70,19 @@ test('minimal single-step requests preserve the selected tariff without inventin
   }
 });
 
+test('short combined tariff requests preserve Strom und Gas without adding consumption data', () => {
+  for (const sparte of ['Strom', 'Gas']) {
+    const payload = toHubSpotSubmission({
+      pe_integration_source: 'tarifanfrage', 'form-name': 'tarifanfrage',
+      telefon: example.telefon, sparte, beide_sparten: example.beide_sparten,
+      datenschutzhinweis: 'zur Kenntnis genommen',
+    })!;
+    const fields = Object.fromEntries(payload.fields.map(field => [field.name, field.value]));
+    assert.equal(fields.pe_tarifanfrage_details, 'Tarifprüfung: Strom und Gas');
+    assert.equal(fields.phone, example.telefon);
+  }
+});
+
 test('email cannot replace a missing or blank phone number', () => {
   for (const telefon of ['', '   ', undefined]) {
     assert.throws(() => toHubSpotSubmission({ ...example, telefon, email: 'person@example.com' }), /incomplete contact data/);

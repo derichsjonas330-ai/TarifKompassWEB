@@ -165,10 +165,10 @@ function harness(page = 'index.html', response = async () => ({ ok: true, status
   return h;
 }
 
-const removedFields = ['name', 'objekt', 'plz', 'kwh', 'beide_sparten', 'personen', 'verbrauch_berechnet', 'sparpotenzial'];
+const removedFields = ['name', 'objekt', 'plz', 'kwh', 'personen', 'verbrauch_berechnet', 'sparpotenzial'];
 
 for (const page of Object.keys(pages)) {
-  test(`${page}: one input step with only tariff choice, phone, optional email and required privacy acknowledgement`, async () => {
+  test(`${page}: one input step with tariff choice, optional combined tariff, phone, optional email and required privacy acknowledgement`, async () => {
     const h = harness(page);
     assert.equal(h.steps.length, 2, 'One input step plus success confirmation');
     assert.equal(h.bars.length, 1);
@@ -182,8 +182,10 @@ for (const page of Object.keys(pages)) {
     assert.deepEqual(h.controls.filter(input => input.type === 'radio').map(input => [input.name, input.value]), [
       ['sparte', 'Strom'], ['sparte', 'Gas'], ['sparte', 'Heizstrom'],
     ]);
-    assert.deepEqual(h.controls.filter(input => input.type === 'checkbox').map(input => input.name), ['datenschutzhinweis']);
-    for (const id of ['k-plz', 'k-kwh', 'k-beide', 'k-verbrauch-hint', 'k-name', 'k-unbekannt', 'k-pers-field']) {
+    assert.deepEqual(h.controls.filter(input => input.type === 'checkbox').map(input => input.name), ['beide_sparten', 'datenschutzhinweis']);
+    assert.equal(h.get('k-beide').required, false);
+    assert.equal(h.get('k-beide').checked, false);
+    for (const id of ['k-plz', 'k-kwh', 'k-verbrauch-hint', 'k-name', 'k-unbekannt', 'k-pers-field']) {
       assert.equal(h.elements.has(id), false, id + ' is no longer shown');
     }
     for (const name of [...removedFields, 'situation', 'anbieter', 'erhoehung', 'rueckruf']) {
@@ -264,11 +266,45 @@ for (const page of Object.keys(pages)) {
       h.contact(); await h.submit();
       assert.equal(h.requests.length, 1);
       assert.equal(h.requests[0].data.get('sparte'), tariff);
+      assert.equal(h.requests[0].data.has('beide_sparten'), false);
       for (const field of removedFields) assert.equal(h.requests[0].data.get(field), '');
       assert.match(h.get('k-sum').innerHTML, new RegExp(tariff));
       assert.doesNotMatch(h.get('k-sum').innerHTML, /Objekt|Postleitzahl|Jahresverbrauch|Personen im Haushalt/);
       assert.deepEqual(h.redirects, ['/danke']);
     }
+  });
+}
+
+for (const page of Object.keys(pages)) {
+  test(`${page}: combined Strom and Gas request is transmitted and summarised correctly`, async () => {
+    for (const tariff of ['Strom', 'Gas']) {
+      const h = harness(page);
+      await h.choose('sparte', tariff);
+      await h.change('k-beide', true);
+      h.contact(); await h.submit();
+      assert.equal(h.requests.length, 1);
+      assert.equal(h.requests[0].data.get('sparte'), tariff);
+      assert.deepEqual(h.requests[0].data.getAll('beide_sparten'), ['Strom und Gas gemeinsam prüfen']);
+      assert.match(h.get('k-sum').innerHTML, /Strom und Gas/);
+      assert.deepEqual(h.redirects, ['/danke']);
+    }
+  });
+
+  test(`${page}: Heizstrom and combined Strom/Gas remain mutually exclusive`, async () => {
+    const h = harness(page);
+    await h.change('k-beide', true);
+    await h.click('restart');
+    assert.equal(h.get('k-beide').checked, false);
+    await h.choose('sparte', 'Heizstrom');
+    await h.change('k-beide', true);
+    assert.equal(h.form.sparte.value, 'Strom');
+    assert.equal(h.get('k-beide').checked, true);
+    await h.choose('sparte', 'Heizstrom');
+    assert.equal(h.get('k-beide').checked, false);
+    h.contact(); await h.submit();
+    assert.equal(h.requests[0].data.get('sparte'), 'Heizstrom');
+    assert.equal(h.requests[0].data.has('beide_sparten'), false);
+    assert.match(h.get('k-sum').innerHTML, /Heizstrom \(Wärmepumpe\)/);
   });
 }
 
